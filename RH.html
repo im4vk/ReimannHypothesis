@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Riemann Hypothesis, running live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},startup:{typeset:true}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+:root{
+  --bg:#EEF1F5; --surface:#E4E8EF; --ink:#172033; --muted:#5B6478; --rule:#C3CAD7;
+  --zero:#A86F05; --prime:#A8405F; --recon:#0F7377; --line:#3655C4; --rogue:#C2361B; --strip:rgba(54,85,196,.08);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1626; --surface:#162037; --ink:#E7E2D6; --muted:#8F99AD; --rule:#2A3654;
+    --zero:#F3C969; --prime:#E7A3B6; --recon:#7CD4D6; --line:#8FB0FF; --rogue:#FF7A5C; --strip:rgba(143,176,255,.09);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1626; --surface:#162037; --ink:#E7E2D6; --muted:#8F99AD; --rule:#2A3654;
+  --zero:#F3C969; --prime:#E7A3B6; --recon:#7CD4D6; --line:#8FB0FF; --rogue:#FF7A5C; --strip:rgba(143,176,255,.09);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-size:18px;line-height:1.55;
+  font-variant-numeric:lining-nums tabular-nums;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:clamp(2rem,4.6vw,3.4rem);line-height:1.05;font-weight:330;letter-spacing:-.015em;margin:0 0 .5em;max-width:23ch;font-variation-settings:"opsz" 60}
+h1 em{font-style:italic;font-weight:300}
+h2{font-size:1.55rem;font-weight:400;margin:0 0 .4em;letter-spacing:-.005em;font-variation-settings:"opsz" 40}
+p{margin:0 0 1em;max-width:66ch}
+.deck{font-size:1.12rem;color:var(--muted);max-width:62ch}
+.deck strong{color:var(--ink);font-weight:500}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:28px 0 18px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+button{font:inherit;font-size:.95rem;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 16px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:6.2em}
+button:focus-visible,input:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600}
+label.ctl{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
+input[type=range]{accent-color:var(--line);width:130px}
+.stat{font-size:.95rem;color:var(--muted);margin-left:auto}
+.stat b{color:var(--zero);font-weight:600}
+.stage{display:grid;grid-template-columns:minmax(200px,270px) 1fr;gap:24px}
+.right{display:grid;gap:18px;min-width:0}
+figure{margin:0;min-width:0}
+figcaption{font-size:.92rem;color:var(--muted);margin-top:6px;max-width:70ch}
+figcaption .k{color:var(--ink)}
+canvas{display:block;width:100%;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
+.stripfig{display:flex;flex-direction:column}
+.stripwrap{position:relative;flex:1;min-height:560px}
+#strip{position:absolute;inset:0;height:100%}
+#zc{height:210px} #pc{height:340px} #wc{height:74px}
+.readout{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.92rem;color:var(--muted);min-height:1.5em;margin-top:6px}
+.readout span b{color:var(--ink);font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.9rem;color:var(--muted);margin-top:6px}
+.sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+section{margin-top:72px}
+.chain{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:0;counter-reset:c}
+.chain li{display:grid;grid-template-columns:3rem 1fr;gap:4px 18px;padding:18px 0;border-top:1px solid var(--rule);counter-increment:c}
+.chain li::before{content:counter(c);font-size:1.6rem;font-weight:300;color:var(--muted);line-height:1.1;font-variation-settings:"opsz" 60}
+.chain .eq{overflow-x:auto;padding:4px 0;font-size:1.05rem}
+.chain p{margin:.2em 0 0;color:var(--muted);font-size:1rem}
+.chain li > div{min-width:0}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}
+#ec,#rc{height:260px}
+.statement{font-size:1.3rem;line-height:1.45;font-weight:350;max-width:40ch;margin:14px 0 18px;font-variation-settings:"opsz" 30}
+.toggle{display:flex;align-items:center;gap:10px;font-size:.95rem}
+footer{margin-top:72px;padding-top:18px;border-top:1px solid var(--rule);font-size:.9rem;color:var(--muted)}
+footer p{max-width:80ch}
+@media (max-width:820px){
+  main{padding:28px 16px 60px}
+  .stage{grid-template-columns:1fr}
+  .stripwrap{min-height:320px;flex:none;height:320px}
+  .why{grid-template-columns:1fr}
+  .stat{margin-left:0;width:100%}
+  .chain li{grid-template-columns:2rem 1fr}
+}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 10px;font-size:.95rem;color:var(--muted)}
+.toolbar .status{margin-left:auto;color:var(--zero);min-height:1.4em}
+#resetzoom[hidden]{display:none}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:.95rem;color:var(--muted);margin:0 0 18px}
+.stats b{color:var(--zero);font-weight:600}
+.stats .ok{color:var(--recon)} .stats .bad{color:var(--rogue)}
+#pc{touch-action:pan-y;cursor:crosshair}
+#sval{color:var(--ink);min-width:5.5em;display:inline-block}
+.cgrid{display:grid;grid-template-columns:minmax(180px,1fr) 2.2fr;gap:24px;margin-top:4px}
+#sp,#wp{height:470px}
+#sp{touch-action:pan-y;cursor:ew-resize}
+#csweep[aria-pressed="true"]{background:var(--surface);font-weight:600}
+@media (max-width:820px){.cgrid{grid-template-columns:1fr}#sp{height:240px}#wp{height:360px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>The primes are a sum of waves, and every wave comes from a <em>zero</em></h1>
+  <p class="deck">Riemann found an exact formula: the count of primes is a smooth curve plus one wave for each zero of the zeta function. <strong>The Riemann Hypothesis says every one of those zeros sits on the line Re(s) = ½.</strong> Below, zeros are found live, up to height 30,000 (more than 35,000 of them), and each one is fed straight into Riemann’s formula to rebuild the primes up to 100,000.</p>
+
+  <div class="controls" role="group" aria-label="Simulation controls">
+    <button id="play" class="primary" aria-label="Play or pause the zero search">Pause</button>
+    <button id="next">Find next zero</button>
+    <button id="reset">Reset</button>
+    <label class="ctl">Speed <input id="speed" type="range" min="0" max="100" value="16" aria-label="Scan speed"> <span id="sval"></span></label>
+    <label class="ctl">Zeros used <input id="nuse" type="range" min="0" max="0" value="0" aria-label="Number of zeros used in the formula"></label>
+  </div>
+  <div class="stats" aria-live="polite">
+    <span>Found <b id="nfound">0</b> zeros up to height <span id="tnow">10</span></span>
+    <span>Formula is using <b id="nused">0</b></span>
+    <span id="check">Count check: waiting for the first Gram point</span>
+    <span id="pairs">Close pairs recovered: 0</span>
+  </div>
+
+  <div class="stage">
+    <figure class="stripfig">
+      <div class="stripwrap"><canvas id="strip" aria-label="The critical strip with zeros of the zeta function"></canvas></div>
+      <figcaption>The complex plane. Shaded: the critical strip 0 &lt; Re(s) &lt; 1. Dashed: the critical line. Gold marks are zeros found so far; hollow dots at −2, −4 are the “trivial” zeros; × is the pole at s = 1.</figcaption>
+    </figure>
+    <div class="right">
+      <figure>
+        <canvas id="zc" aria-label="Hardy Z function scanned along the critical line"></canvas>
+        <figcaption>Walking up the critical line. <span class="k">Z(t)</span> is ζ(½ + it) rotated to be real, so every place the curve crosses zero is a zero of ζ exactly on the line. The scan moves between Gram points and recounts any stretch that comes up short, which is how close pairs get caught.</figcaption>
+      </figure>
+      <figure>
+        <div class="toolbar">
+          <span>Primes up to</span>
+          <div class="seg" id="range" role="group" aria-label="x range">
+            <button data-x="100" aria-pressed="true">100</button><button data-x="1000">1,000</button><button data-x="10000">10,000</button><button data-x="100000">100,000</button>
+          </div>
+          <div class="seg" id="view" role="group" aria-label="Chart view">
+            <button data-v="count" aria-pressed="true">Staircase</button><button data-v="wobble">Wobble</button>
+          </div>
+          <button id="resetzoom" hidden>Zoom out</button>
+          <span class="status" id="status"></span>
+        </div>
+        <canvas id="pc" aria-label="Prime counting function and its reconstruction"></canvas>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--prime)"></i>π(x), the true count of primes</span>
+          <span id="lg-smooth"><i class="sw" style="background:var(--muted)"></i>smooth part, no zeros</span>
+          <span><i class="sw" style="background:var(--recon)"></i>Riemann’s formula with the zeros used</span>
+        </div>
+        <div class="readout" id="readout"><span>Drag across the chart to zoom in. Hover to compare values.</span></div>
+        <figcaption>“Wobble” subtracts the smooth part, leaving only what the zeros have to explain. With zeros up to height T, the formula resolves detail about πx/T wide, so at large x single primes only appear once enough zeros have arrived.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="wc" aria-label="Wave contributed by the newest zero"></canvas>
+        <figcaption id="wcap">The wave each new zero adds to the formula will appear here.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section aria-labelledby="h-chain">
+    <h2 id="h-chain">How a function about complex numbers ends up counting primes</h2>
+    <p>Each step below is an exact identity. The middle one is where the zeros enter; the last turns prime powers back into primes.</p>
+    <ol class="chain">
+      <li><div><div class="eq" data-plain="ζ(s) = Σ 1/nˢ = ∏ₚ 1/(1 − p⁻ˢ)">\(\displaystyle \zeta(s)=\sum_{n=1}^{\infty}\frac1{n^s}=\prod_{p}\frac{1}{1-p^{-s}}\)</div><p>Euler’s product. Unique factorisation means the primes are baked into ζ.</p></div></li>
+      <li><div><div class="eq" data-plain="ln ζ(s) = Σₚ Σₘ 1/(m·p^(ms))">\(\displaystyle \ln\zeta(s)=\sum_{p}\sum_{m=1}^{\infty}\frac{1}{m\,p^{ms}}\)</div><p>Taking logs turns the product into a sum over prime powers.</p></div></li>
+      <li><div><div class="eq" data-plain="ln ζ(s) = s ∫₁^∞ J(x) x^(−s−1) dx,   J(x) = Σ_{pᵐ ≤ x} 1/m">\(\displaystyle \ln\zeta(s)=s\int_{1}^{\infty}J(x)\,x^{-s-1}\,dx,\qquad J(x)=\sum_{p^m\le x}\frac1m\)</div><p>The same sum written as an integral against a step function J that jumps by 1/m at each prime power pᵐ.</p></div></li>
+      <li><div><div class="eq" data-plain="J(x) = li(x) − Σ_ρ li(x^ρ) − ln 2 + ∫ₓ^∞ dt / (t(t² − 1) ln t)">\(\displaystyle J(x)=\operatorname{li}(x)-\sum_{\rho}\operatorname{li}(x^{\rho})-\ln 2+\int_{x}^{\infty}\frac{dt}{t(t^2-1)\ln t}\)</div><p>Invert the integral and factor ζ through its zeros ρ. Every non-trivial zero contributes one term li(x<sup>ρ</sup>), a wave whose size grows like x<sup>Re ρ</sup>. The trivial zeros give the last integral.</p></div></li>
+      <li><div><div class="eq" data-plain="π(x) = Σₙ μ(n)/n · J(x^(1/n))">\(\displaystyle \pi(x)=\sum_{n=1}^{\infty}\frac{\mu(n)}{n}\,J\!\left(x^{1/n}\right)\)</div><p>Möbius inversion peels prime powers off J and leaves π(x), the number of primes up to x. This is exactly what the chart above computes.</p></div></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-why">
+    <h2 id="h-why">Why the line Re(s) = ½ matters</h2>
+    <p class="statement">A zero at β + iγ adds a wave of size about x<sup>β</sup>/ln x. If β = ½ for every zero, the primes stray from their average by roughly √x, the smallest wobble possible.</p>
+    <p>Pull the first zero off the line to see what a counterexample would do. The functional equation forces a mirror twin at 1 − β, so the zero becomes a pair.</p>
+    <div class="controls" style="margin-top:8px">
+      <label class="ctl">Real part β <input id="beta" type="range" min="0.5" max="0.95" step="0.01" value="0.80" aria-label="Real part of the rogue zero"> <span id="bval" style="color:var(--ink);min-width:2.6em">0.80</span></label>
+      <label class="toggle"><input type="checkbox" id="rogue"> Use the rogue pair in the prime formula above</label>
+    </div>
+    <div class="why">
+      <figure>
+        <canvas id="ec" aria-label="Size of the waves compared with the number of primes"></canvas>
+        <figcaption>Wave size against x, both on log scales, up to x = 10¹². <span style="color:var(--line)">Blue</span>: a zero on the line. <span style="color:var(--rogue)">Red</span>: the rogue zero at β. <span style="color:var(--prime)">Rose</span>: x/ln x, roughly the number of primes itself. The closer β gets to 1, the more the error swamps the count.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="rc" aria-label="The two waves side by side"></canvas>
+        <figcaption>The actual waves from the first zero, γ ≈ 14.13, for x up to 10⁶. Same frequency, very different amplitude.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-cont">
+    <h2 id="h-cont">Analytic continuation, drawn as a curve</h2>
+    <p>Pick a vertical line Re(s) = σ and walk up it. Each point s on the line lands on one point ζ(s), so the walk traces a curve. On the critical line σ = ½ the curve runs straight through the origin once for every zero. Move σ and watch the whole curve shift: off the line, it misses the origin.</p>
+    <div class="controls" role="group" aria-label="Continuation controls">
+      <button id="cplay" class="primary">Pause</button>
+      <label class="ctl">σ <input id="csig" type="range" min="-1" max="2" step="0.005" value="0.5" aria-label="Real part sigma of the line"> <span id="csv" style="color:var(--ink);min-width:3.4em">0.500</span></label>
+      <button id="chalf">Snap to ½</button>
+      <button id="csweep" aria-pressed="false">Sweep σ</button>
+      <span class="ctl">Height up to</span>
+      <div class="seg" id="crange" role="group" aria-label="Height range"><button data-t="40" aria-pressed="true">40</button><button data-t="80">80</button><button data-t="150">150</button></div>
+      <label class="toggle"><input type="checkbox" id="craw"> Compare with the raw series Σ 1/nˢ (500 terms)</label>
+    </div>
+    <div class="cgrid">
+      <figure>
+        <canvas id="sp" aria-label="The s-plane with the chosen vertical line"></canvas>
+        <figcaption>The s-plane. The blue line is Re(s) = σ and the gold dot walks up it. Drag sideways on this panel to move the line.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="wp" aria-label="The image of the line under zeta"></canvas>
+        <figcaption>Where ζ sends that line. Gold rings mark ζ(σ + iγ) at the height γ of each zero: at σ = ½ they all sit on the origin, and they drift apart as soon as σ moves. The faint curve is σ = ½ for reference.</figcaption>
+      </figure>
+    </div>
+    <div class="readout" id="creadout"></div>
+    <p id="cregion" style="margin-top:8px;color:var(--muted);font-size:1rem"></p>
+  </section>
+
+  <footer>
+    <p>Everything is computed in your browser. Z(t) uses the Riemann–Siegel formula with two correction terms, so accuracy improves with height: about 0.002 at the first zero and under 10⁻⁵ from the hundredth on. The scan checks itself at every good Gram point g<sub>k</sub>, where exactly k + 1 zeros should lie below; a match means every zero up to there was found on the line. li(x<sup>ρ</sup>) is evaluated as Ei(ρ ln x), by continued fraction for low zeros and by its asymptotic series for high ones. With finitely many zeros the reconstruction rings near each jump, as any finite Fourier sum does.</p>
+    <p>The hypothesis had already been checked numerically for more than 10¹³ zeros. On 20 November 2026 Levent Alpöge released a formal proof in the Lean proof assistant, developed with Claude, and the next day the Lean and Mathlib communities certified that it proves Mathlib’s statement of the Riemann Hypothesis. A human-readable account, peer review and any Clay prize decision are still to come.</p>
+  </footer>
+</main>
+<script>
+(function(){
+"use strict";
+const TAU=2*Math.PI, EG=0.5772156649015329, LN2=Math.LN2;
+const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ================= Math core ================= */
+const NS=200, INVSQ=new Float64Array(NS), LOGN=new Float64Array(NS);
+for(let n=1;n<NS;n++){INVSQ[n]=1/Math.sqrt(n);LOGN[n]=Math.log(n);}
+function theta(t){return t/2*Math.log(t/TAU)-t/2-Math.PI/8+1/(48*t)+7/(5760*t*t*t);}
+function C0(p){let c=Math.cos(TAU*p);if(Math.abs(c)<1e-7){p+=1e-6;c=Math.cos(TAU*p);}return Math.cos(TAU*(p*p-p-1/16))/c;}
+function C1(p){const h=1e-3;return -(C0(p+2*h)-2*C0(p+h)+2*C0(p-h)-C0(p-2*h))/(2*h*h*h)/(96*Math.PI*Math.PI);}
+function Z(t){const a=Math.sqrt(t/TAU),N=Math.floor(a),p=a-N,th=theta(t);let s=0;
+  for(let n=1;n<=N;n++)s+=Math.cos(th-t*LOGN[n])*INVSQ[n];
+  return 2*s+((N-1)%2?-1:1)*Math.pow(t/TAU,-0.25)*(C0(p)+C1(p)/a);}
+function bisect(a,b,fa){for(let i=0;i<46;i++){const m=(a+b)/2,fm=Z(m);if(fa*fm<=0)b=m;else{a=m;fa=fm;}}return (a+b)/2;}
+function gramPt(n,g){for(let i=0;i<60;i++){const d=(theta(g)-n*Math.PI)/(0.5*Math.log(g/TAU));g-=d;if(Math.abs(d)<1e-11)break;}return g;}
+function E1(wr,wi){const tiny=1e-300;let br=wr+1,bi=wi,fr=br,fi=bi;if(fr===0&&fi===0)fr=tiny;
+  let Cr=fr,Ci=fi,Dr=0,Di=0;
+  for(let k=1;k<600;k++){const a=-k*k;br+=2;
+    let dr=br+a*Dr,di=bi+a*Di;if(dr===0&&di===0)dr=tiny;let m=dr*dr+di*di;Dr=dr/m;Di=-di/m;
+    m=Cr*Cr+Ci*Ci;let cr=br+a*Cr/m,ci=bi-a*Ci/m;if(cr===0&&ci===0)cr=tiny;Cr=cr;Ci=ci;
+    const xr=Cr*Dr-Ci*Di,xi=Cr*Di+Ci*Dr;const nr=fr*xr-fi*xi,ni=fr*xi+fi*xr;fr=nr;fi=ni;
+    if(Math.abs(xr-1)+Math.abs(xi)<1e-12)break;}
+  const e=Math.exp(-wr),er=e*Math.cos(wi),ei=-e*Math.sin(wi),m=fr*fr+fi*fi;
+  return [(er*fr+ei*fi)/m,(ei*fr-er*fi)/m];}
+// li(y^rho) + li(y^conj(rho)) with L = ln y, rho = b + i g
+function pairLi(L,b,g){return -2*E1(-b*L,-g*L)[0];}
+function li(x){const L=Math.log(x);let s=0,t=1;for(let k=1;k<400;k++){t*=L/k;const d=t/k;s+=d;if(d<1e-17*Math.abs(s))break;}return EG+Math.log(L)+s;}
+function tailInt(x){const a=Math.log(x);if(a>8)return Math.exp(-2*a)/(2*a);
+  const b=a+20,n=120,h=(b-a)/n,f=u=>1/(u*Math.expm1(2*u));let s=f(a)+f(b);for(let i=1;i<n;i++)s+=(i%2?4:2)*f(a+i*h);return s*h/3;}
+function mobius(n){let r=1;for(let p=2;p*p<=n;p++){if(n%p===0){n/=p;if(n%p===0)return 0;r=-r;}}if(n>1)r=-r;return r;}
+const MU=[0];for(let n=1;n<64;n++)MU.push(mobius(n));
+
+/* ================= Primes ================= */
+const MAXX=100000, PI=new Int32Array(MAXX+2), PRIMES=[];
+(function(){const sv=new Uint8Array(MAXX+2);let c=0;for(let i=2;i<=MAXX+1;i++){if(!sv[i]){c++;PRIMES.push(i);for(let j=i*i;j<=MAXX+1;j+=i)sv[j]=1;}PI[i]=c;}})();
+function piAt(x){return x<2?0:PI[Math.min(MAXX+1,Math.floor(x))];}
+function firstPrimeAbove(x){let lo=0,hi=PRIMES.length;while(lo<hi){const m=(lo+hi)>>1;if(PRIMES[m]<=x)lo=m+1;else hi=m;}return lo;}
+
+/* ================= Zero scanner: Gram blocks with recount ================= */
+const TMAX=30000;
+let zeros=[], S, flash=0, lastNew=-1;
+function resetScan(){const g=gramPt(-1,9.6);S={n:-1,g,blockStart:-1,blockGs:[g],blockZ:[],repaired:0,missing:0,checkK:null,checkOK:true};zeros=[];lastNew=-1;}
+function sampleRange(a,b,m,out){let ta=a,za=Z(a),zb=za;for(let k=1;k<=m;k++){const tb=k===m?b:a+(b-a)*k/m;zb=Z(tb);if(za*zb<0)out.push(bisect(ta,tb,za));ta=tb;za=zb;}return zb;}
+function scanStep(){
+  const n=S.n,g=S.g,g2=gramPt(n+1,g+Math.PI/(0.5*Math.log(g/TAU)));
+  const z2=sampleRange(g,g2,6,S.blockZ);S.blockGs.push(g2);
+  const good=(((n+1)&1)?-1:1)*z2>0;
+  if(good){const expected=(n+1)-S.blockStart;let zs=S.blockZ;
+    if(zs.length<expected){
+      for(const m of [48,400]){const tmp=[];for(let i=0;i<S.blockGs.length-1;i++)sampleRange(S.blockGs[i],S.blockGs[i+1],m,tmp);
+        if(tmp.length>=expected){zs=tmp;S.repaired++;break;}}
+      if(zs.length<expected)S.missing+=expected-zs.length;}
+    zs.sort((p,q)=>p-q);for(const z of zs){zeros.push(z);}
+    if(zs.length){lastNew=zeros.length-1;flash=1;}
+    S.blockStart=n+1;S.blockGs=[g2];S.blockZ=[];
+    S.checkK=n+1;S.checkT=g2;S.checkOK=zeros.length===n+2;}
+  S.n=n+1;S.g=g2;}
+
+/* ================= x grid & zero waves ================= */
+// Piecewise log-spaced grid: each segment [c, 2c] is uniform in ln x, so a zero's
+// oscillation e^{i g ln x} can be advanced point-to-point by one complex rotation.
+function makeGrid(a,b,G){
+  const dx=(b-a)/G,lxA=[],segs=[];let c=a;
+  while(c<b*(1-1e-12)){const e=Math.min(b,2*c),lc=Math.log(c),le=Math.log(e),last=e>=b*(1-1e-12);
+    const m=Math.max(2,Math.ceil((le-lc)/(dx/e))),dl=(le-lc)/m,cnt=last?m+1:m;
+    segs.push({i0:lxA.length,m:cnt,L0:lc,dl});for(let k=0;k<cnt;k++)lxA.push(lc+k*dl);c=e;}
+  const N=lxA.length,lx=Float64Array.from(lxA),x=new Float64Array(N);for(let i=0;i<N;i++)x[i]=Math.exp(lx[i]);
+  const per=[],lb=Math.log(b);
+  for(let n=1;n<64;n++){if(lb/n<LN2-1e-12)break;if(!MU[n])continue;
+    const P={n,w:MU[n]/n,segs:[]},Ls=[];
+    for(const s of segs){let j0=Math.max(0,Math.ceil((n*LN2-s.L0)/s.dl-1e-9));while(j0<s.m&&(s.L0+j0*s.dl)/n<LN2-1e-12)j0++;
+      if(j0>=s.m)continue;P.segs.push({gi0:s.i0+j0,off:Ls.length,m:s.m-j0,L0n:(s.L0+j0*s.dl)/n,dLn:s.dl/n});
+      for(let j=j0;j<s.m;j++)Ls.push((s.L0+j*s.dl)/n);}
+    const M=Ls.length;P.L=Float64Array.from(Ls);P.i1=new Float64Array(M);P.i2=new Float64Array(M);P.i3=new Float64Array(M);P.i4=new Float64Array(M);P.sq=new Float64Array(M);
+    for(let j=0;j<M;j++){const u=1/P.L[j];P.i1[j]=u;P.i2[j]=u*u;P.i3[j]=u*u*u;P.i4[j]=u*u*u*u;P.sq[j]=Math.exp(P.L[j]/2);}
+    per.push(P);}
+  const base=new Float64Array(N);
+  for(let i=0;i<N;i++){let tot=0;for(let n=1;;n++){const L=lx[i]/n;if(L<LN2-1e-12)break;if(!MU[n])continue;const y=Math.exp(L);tot+=MU[n]/n*(li(y)-LN2+tailInt(y));}base[i]=tot;}
+  return {a,b,N,lx,x,per,base};}
+// add -sum_n mu(n)/n * [li(y^rho)+li(y^conj rho)], rho = 1/2 + i g, into out
+function addZeroFast(G,g,out){
+  const q=0.25+g*g,cr=0.5/q,ci=-g/q,c2r=cr*cr-ci*ci,c2i=2*cr*ci,c3r=c2r*cr-c2i*ci,c3i=c2r*ci+c2i*cr,c4r=c3r*cr-c3i*ci,c4i=c3r*ci+c3i*cr;
+  for(const P of G.per){const k=-P.w,L=P.L,i1=P.i1,i2=P.i2,i3=P.i3,i4=P.i4,sq=P.sq;
+    for(const s of P.segs){let pr=Math.cos(g*s.L0n),pm=Math.sin(g*s.L0n);const rr=Math.cos(g*s.dLn),ri=Math.sin(g*s.dLn);
+      for(let j=0;j<s.m;j++){const id=s.off+j,Lv=L[id];let v;
+        if(g*Lv<60)v=pairLi(Lv,0.5,g);
+        else{const sr=cr*i1[id]+c2r*i2[id]+2*c3r*i3[id]+6*c4r*i4[id],si=ci*i1[id]+c2i*i2[id]+2*c3i*i3[id]+6*c4i*i4[id];v=2*sq[id]*(pr*sr-pm*si);}
+        out[s.gi0+j]+=k*v;const t=pr*rr-pm*ri;pm=pr*ri+pm*rr;pr=t;}}}}
+function slowContrib(G,b,g){const out=new Float64Array(G.N);
+  for(const P of G.per)for(const s of P.segs)for(let j=0;j<s.m;j++)out[s.gi0+j]-=P.w*pairLi(P.L[s.off+j],b,g);return out;}
+
+/* ================= Work / display state ================= */
+let rogue=false,beta=0.8,followMax=true,nUse=0;
+let work=null,disp=null,winA=2,winB=100,X=100,view='count';
+function newWork(G){return {grid:G,sum:new Float64Array(G.N),applied:0,rogueOn:false,rogueBeta:null,c0:null,rc:null};}
+function rogueContrib(G){const a=slowContrib(G,beta,zeros[0]),b=slowContrib(G,1-beta,zeros[0]);for(let i=0;i<a.length;i++)a[i]+=b[i];return a;}
+function addArr(d,s,sg){for(let i=0;i<d.length;i++)d[i]+=sg*s[i];}
+function wantRogue(){return rogue&&Math.abs(beta-0.5)>1e-9;}
+function syncRogue(w){if(w.applied<1)return;const want=wantRogue();
+  if(!want&&!w.rogueOn)return;if(want&&w.rogueOn&&w.rogueBeta===beta)return;
+  if(w.rogueOn)addArr(w.sum,w.rc,-1);else{if(!w.c0)w.c0=slowContrib(w.grid,0.5,zeros[0]);addArr(w.sum,w.c0,-1);}
+  if(want){w.rc=rogueContrib(w.grid);addArr(w.sum,w.rc,1);w.rogueOn=true;w.rogueBeta=beta;}
+  else{if(!w.c0)w.c0=slowContrib(w.grid,0.5,zeros[0]);addArr(w.sum,w.c0,1);w.rogueOn=false;}}
+function targetN(){return followMax?zeros.length:Math.min(nUse,zeros.length);}
+function pump(budget){const t0=performance.now(),tgt=targetN();
+  if(work.applied>tgt)work=newWork(work.grid);
+  while(work.applied<tgt){const k=work.applied;
+    if(k===0&&wantRogue()){work.rc=rogueContrib(work.grid);addArr(work.sum,work.rc,1);work.rogueOn=true;work.rogueBeta=beta;}
+    else addZeroFast(work.grid,zeros[k],work.sum);
+    work.applied++;if(performance.now()-t0>budget)break;}
+  syncRogue(work);
+  if(disp!==work&&work.applied>=tgt)disp=work;}
+function gridTarget(){const w=pCv.getBoundingClientRect().width||900;return Math.max(400,Math.min(1500,Math.round(w)));}
+let gridW=0;
+function setWindow(a,b){winA=Math.max(2,a);winB=Math.min(MAXX,b);gridW=gridTarget();
+  const G=makeGrid(winA,winB,gridW);work=newWork(G);if(!disp||targetN()===0)disp=work;
+  $('resetzoom').hidden=!(winA>2.0001||winB<X-1e-6);}
+
+/* ================= Canvas helpers ================= */
+const $=id=>document.getElementById(id);
+let C={};
+function readColors(){const s=getComputedStyle(document.documentElement);
+  ['bg','surface','ink','muted','rule','zero','prime','recon','line','rogue','strip'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim());}
+readColors();
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();drawAll();});
+new MutationObserver(()=>{readColors();drawAll();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const FONT='"Source Serif 4", Georgia, serif';
+function setup(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  const w=Math.max(10,Math.round(r.width)),h=Math.max(10,Math.round(r.height));
+  if(cv.width!==w*d||cv.height!==h*d){cv.width=w*d;cv.height=h*d;}
+  const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h};}
+function niceStep(range,target){const raw=range/target,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;}
+function label(ctx,txt,x,y,align,base,color,size){ctx.fillStyle=color||C.muted;ctx.font=(size||12)+'px '+FONT;ctx.textAlign=align||'left';ctx.textBaseline=base||'alphabetic';ctx.fillText(txt,x,y);}
+function dot(ctx,x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.4;ctx.stroke();}}
+const nf=new Intl.NumberFormat('en-US');
+function num(v){if(Math.abs(v)<1e-9)v=0;return nf.format(Math.round(v*1000)/1000).replace('-','−');}
+
+/* ================= Critical strip ================= */
+const stripCv=$('strip');let tDisp=10;
+function drawStrip(){const {ctx,w,h}=setup(stripCv);
+  const pl=44,pr=10,pt=14,pb=30,W=w-pl-pr,H=h-pt-pb,reMin=-4.6,reMax=2.4;
+  const tTop=Math.max(40,tDisp*1.06+2),tBot=-tTop*0.04;
+  const X_=r=>pl+(r-reMin)/(reMax-reMin)*W,Y_=t=>pt+(tTop-t)/(tTop-tBot)*H;
+  ctx.fillStyle=C.strip;ctx.fillRect(X_(0),pt,X_(1)-X_(0),H);
+  ctx.strokeStyle=C.rule;ctx.lineWidth=1;const st=niceStep(tTop-tBot,7);
+  for(let t=0;t<=tTop;t+=st){const y=Y_(t);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+W,y);ctx.stroke();ctx.globalAlpha=1;if(y>pt+14)label(ctx,num(t),pl-6,y,'right','middle');}
+  ctx.strokeStyle=C.muted;ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(pl,Y_(0));ctx.lineTo(pl+W,Y_(0));ctx.stroke();ctx.globalAlpha=1;
+  [-4,-2,0,1,2].forEach(r=>label(ctx,String(r).replace('-','−'),X_(r),h-pb+16,'center'));
+  label(ctx,'Re(s)',pl+W-2,pt+2,'right','top',C.muted,11);label(ctx,'Im(s)',4,pt+2,'left','top',C.muted,11);
+  ctx.strokeStyle=C.line;ctx.setLineDash([6,5]);ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(X_(.5),pt);ctx.lineTo(X_(.5),pt+H);ctx.stroke();ctx.setLineDash([]);
+  if(S.g<TMAX){const y=Y_(tDisp);ctx.strokeStyle=C.zero;ctx.globalAlpha=.55;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X_(-.15),y);ctx.lineTo(X_(1.15),y);ctx.stroke();ctx.globalAlpha=1;}
+  [-2,-4].forEach(r=>dot(ctx,X_(r),Y_(0),4,null,C.ink));
+  const px=X_(1),py=Y_(0);ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px-4,py-4);ctx.lineTo(px+4,py+4);ctx.moveTo(px+4,py-4);ctx.lineTo(px-4,py+4);ctx.stroke();
+  const used=disp?disp.applied:0,xm=X_(.5),many=zeros.length>300;
+  if(many){let lastY=-1;ctx.fillStyle=C.zero;
+    for(let k=0;k<zeros.length;k++){const y=Math.round(Y_(zeros[k]));if(y===lastY)continue;lastY=y;ctx.globalAlpha=k<used?1:.35;ctx.fillRect(xm-3,y,6,1.2);}ctx.globalAlpha=1;}
+  else zeros.forEach((g,k)=>{ctx.globalAlpha=k<used?1:.35;dot(ctx,xm,Y_(g),zeros.length>60?2.2:3.2,C.zero);ctx.globalAlpha=1;});
+  if(wantRogue()&&zeros.length){const y=Y_(zeros[0]);dot(ctx,X_(beta),y,3.8,C.rogue);dot(ctx,X_(1-beta),y,3.8,C.rogue);}
+  if(lastNew>=0&&flash>0&&!many){ctx.globalAlpha=flash;dot(ctx,xm,Y_(zeros[lastNew]),4+10*(1-flash),null,C.zero);ctx.globalAlpha=1;}}
+
+/* ================= Z(t) scanner ================= */
+const zCv=$('zc');let zAmp=3;
+function drawZ(){const {ctx,w,h}=setup(zCv);
+  const pl=40,pr=14,pt=14,pb=26,W=w-pl-pr,H=h-pt-pb,span=Math.max(24,Math.min(48,W/14));
+  const t1=Math.max(10+span,tDisp+span*0.08),t0=t1-span,N=Math.max(240,Math.round(W*1.2)),pts=[];let mx=1;
+  for(let i=0;i<=N;i++){const t=t0+(t1-t0)*i/N;if(t>tDisp)break;const z=Z(t);pts.push([t,z]);mx=Math.max(mx,Math.abs(z));}
+  zAmp+=(mx*1.15-zAmp)*0.12;
+  const X_=t=>pl+(t-t0)/(t1-t0)*W,Y_=z=>pt+H/2-z/zAmp*H/2;
+  ctx.strokeStyle=C.rule;ctx.lineWidth=1;const st=niceStep(span,7);
+  for(let t=Math.ceil(t0/st)*st;t<=t1;t+=st){const x=X_(t);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,pt+H);ctx.stroke();ctx.globalAlpha=1;label(ctx,num(t),x,h-8,'center');}
+  ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(pl,Y_(0));ctx.lineTo(pl+W,Y_(0));ctx.stroke();
+  const ys=niceStep(zAmp,2);for(let z=-Math.floor(zAmp/ys)*ys;z<=zAmp;z+=ys){const y=Y_(z);if(y<pt+6||y>pt+H-6)continue;label(ctx,String(Math.round(z*10)/10).replace('-','−'),pl-6,y,'right','middle');}
+  label(ctx,'Z(t)',pl+4,pt+2,'left','top',C.muted,11);label(ctx,'t',pl+W-4,pt+H-6,'right','alphabetic',C.muted,11);
+  ctx.save();ctx.beginPath();ctx.rect(pl,pt,W,H);ctx.clip();
+  ctx.strokeStyle=C.line;ctx.lineWidth=1.6;ctx.beginPath();pts.forEach((p,i)=>{const x=X_(p[0]),y=Y_(p[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  let lo=0,hi=zeros.length;while(lo<hi){const m=(lo+hi)>>1;if(zeros[m]<t0)lo=m+1;else hi=m;}
+  let cnt=0;for(let k=lo;k<zeros.length&&zeros[k]<=t1;k++)cnt++;const labels=cnt<=14;
+  for(let k=lo;k<zeros.length&&zeros[k]<=t1;k++){const g=zeros[k],x=X_(g);dot(ctx,x,Y_(0),3,C.zero);
+    if(labels&&g>t0+1)label(ctx,g.toFixed(2),x,Y_(0)+(k%2?15:-8),'center',k%2?'top':'alphabetic',C.zero,11);}
+  if(S.g<TMAX&&pts.length){const x=X_(tDisp);ctx.strokeStyle=C.zero;ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,pt+H);ctx.stroke();ctx.globalAlpha=1;dot(ctx,x,Y_(pts[pts.length-1][1]),3,C.ink);}
+  ctx.restore();}
+
+/* ================= Prime chart ================= */
+const pCv=$('pc');let hoverX=null,sel=null,pGeom=null;
+function idxFor(G,x){let lo=0,hi=G.N-1;while(hi-lo>1){const m=(lo+hi)>>1;if(G.x[m]<=x)lo=m;else hi=m;}return (x-G.x[lo]<G.x[hi]-x)?lo:hi;}
+function drawP(){const {ctx,w,h}=setup(pCv);if(!disp)return;
+  const G=disp.grid,sum=disp.sum,base=G.base,a=G.a,b=G.b;
+  const pl=52,pr=14,pt=14,pb=28,W=w-pl-pr,H=h-pt-pb;
+  const X_=x=>pl+(x-a)/(b-a)*W;pGeom={pl,W,a,b};
+  let y0,y1;
+  if(view==='count'){let lo=piAt(a),hi=piAt(b);for(let i=0;i<G.N;i+=4){const r=base[i]+sum[i];if(r<lo)lo=r;if(r>hi)hi=r;}const pad=Math.max(1,(hi-lo)*0.06);y0=lo-pad;y1=hi+pad;}
+  else{let m=1;for(let i=0;i<G.N;i++){m=Math.max(m,Math.abs(piAt(G.x[i])-base[i]),Math.abs(sum[i]));}y1=m*1.12;y0=-y1;}
+  const Y_=y=>pt+H-(y-y0)/(y1-y0)*H;
+  ctx.strokeStyle=C.rule;ctx.lineWidth=1;
+  const sx=niceStep(b-a,7);for(let x=Math.ceil(a/sx)*sx;x<=b+1e-9;x+=sx){const p=X_(x);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(p,pt);ctx.lineTo(p,pt+H);ctx.stroke();ctx.globalAlpha=1;label(ctx,num(x),Math.min(p,w-4),h-8,p>w-24?'right':'center');}
+  const sy=niceStep(y1-y0,6);for(let y=Math.ceil(y0/sy)*sy;y<=y1;y+=sy){const p=Y_(y);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(pl,p);ctx.lineTo(pl+W,p);ctx.stroke();ctx.globalAlpha=1;if(p>pt+12)label(ctx,num(y),pl-6,p,'right','middle');}
+  label(ctx,view==='count'?'π(x)':'π(x) − smooth part',pl+4,pt+2,'left','top',C.muted,11);label(ctx,'x',pl+W-4,pt+H-6,'right','alphabetic',C.muted,11);
+  ctx.save();ctx.beginPath();ctx.rect(pl,pt,W,H);ctx.clip();
+  const reconCol=(wantRogue()&&disp.applied>0)?C.rogue:C.recon;
+  if(view==='count'){
+    ctx.strokeStyle=C.prime;ctx.lineWidth=2;ctx.beginPath();let c=piAt(a);ctx.moveTo(X_(a),Y_(c));
+    for(let k=firstPrimeAbove(a);k<PRIMES.length&&PRIMES[k]<=b;k++){const p=PRIMES[k];ctx.lineTo(X_(p),Y_(c));c++;ctx.lineTo(X_(p),Y_(c));}
+    ctx.lineTo(X_(b),Y_(c));ctx.stroke();
+    ctx.strokeStyle=C.muted;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.beginPath();
+    for(let i=0;i<G.N;i++){const px=X_(G.x[i]),py=Y_(base[i]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle=reconCol;ctx.lineWidth=1.7;ctx.beginPath();
+    for(let i=0;i<G.N;i++){const px=X_(G.x[i]),py=Y_(base[i]+sum[i]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+  }else{
+    ctx.strokeStyle=C.muted;ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(pl,Y_(0));ctx.lineTo(pl+W,Y_(0));ctx.stroke();ctx.globalAlpha=1;
+    ctx.strokeStyle=C.prime;ctx.lineWidth=1.6;ctx.beginPath();
+    for(let i=0;i<G.N;i++){const px=X_(G.x[i]),py=Y_(piAt(G.x[i])-base[i]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+    ctx.strokeStyle=reconCol;ctx.lineWidth=1.6;ctx.beginPath();
+    for(let i=0;i<G.N;i++){const px=X_(G.x[i]),py=Y_(sum[i]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();}
+  if(hoverX!=null&&!sel){const px=X_(hoverX);ctx.strokeStyle=C.ink;ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(px,pt);ctx.lineTo(px,pt+H);ctx.stroke();ctx.globalAlpha=1;}
+  if(sel&&sel.x1!=null){const l=Math.min(sel.x0,sel.x1),r=Math.max(sel.x0,sel.x1);ctx.fillStyle=C.line;ctx.globalAlpha=.15;ctx.fillRect(l,pt,r-l,H);ctx.globalAlpha=1;}
+  ctx.restore();}
+const readout=$('readout');
+function updateReadout(){if(hoverX==null||!disp){readout.innerHTML='<span>Drag across the chart to zoom in. Hover to compare values.</span>';return;}
+  const G=disp.grid,i=idxFor(G,hoverX),x=G.x[i],r=G.base[i]+disp.sum[i];
+  readout.innerHTML='<span>x = <b>'+num(x)+'</b></span><span>primes up to x: <b>'+num(piAt(x))+'</b></span><span>smooth part: <b>'+G.base[i].toFixed(2)+'</b></span><span>with '+num(disp.applied)+' zeros: <b>'+r.toFixed(2)+'</b></span>';}
+function pxToX(e){const r=pCv.getBoundingClientRect();return {px:e.clientX-r.left,x:pGeom?pGeom.a+(e.clientX-r.left-pGeom.pl)/pGeom.W*(pGeom.b-pGeom.a):null};}
+pCv.addEventListener('pointerdown',e=>{const p=pxToX(e);sel={x0:p.px,x1:null};try{pCv.setPointerCapture(e.pointerId);}catch(_){}});
+pCv.addEventListener('pointermove',e=>{const p=pxToX(e);if(sel){sel.x1=p.px;}else{hoverX=(pGeom&&p.x>=pGeom.a&&p.x<=pGeom.b)?p.x:null;updateReadout();}needP=true;});
+pCv.addEventListener('pointerup',e=>{if(!sel)return;const p=pxToX(e);
+  if(sel.x1!=null&&Math.abs(p.px-sel.x0)>8&&pGeom){const xa=pGeom.a+(Math.min(sel.x0,p.px)-pGeom.pl)/pGeom.W*(pGeom.b-pGeom.a),xb=pGeom.a+(Math.max(sel.x0,p.px)-pGeom.pl)/pGeom.W*(pGeom.b-pGeom.a);
+    let A=Math.max(2,xa),B=Math.min(winB,xb);if(B-A<10){const m=(A+B)/2;A=Math.max(2,m-5);B=A+10;}setWindow(A,B);}
+  else{hoverX=p.x;updateReadout();}
+  sel=null;needP=true;});
+pCv.addEventListener('pointercancel',()=>{sel=null;needP=true;});
+pCv.addEventListener('pointerleave',()=>{if(!sel){hoverX=null;updateReadout();needP=true;}});
+pCv.addEventListener('dblclick',()=>setWindow(2,X));
+
+/* ================= Newest wave ================= */
+const wCv=$('wc'),wcap=$('wcap');let wave={idx:-2,grid:null,arr:null};
+function drawW(){const {ctx,w,h}=setup(wCv);const pl=52,pr=14,W=w-pl-pr,mid=h/2;
+  ctx.strokeStyle=C.rule;ctx.beginPath();ctx.moveTo(pl,mid);ctx.lineTo(pl+W,mid);ctx.stroke();
+  if(lastNew<0||!disp)return;const G=disp.grid;
+  if(wave.idx!==lastNew||wave.grid!==G){wave.arr=new Float64Array(G.N);addZeroFast(G,zeros[lastNew],wave.arr);wave.idx=lastNew;wave.grid=G;}
+  const c=wave.arr;let mx=1e-9;for(let i=0;i<c.length;i++)mx=Math.max(mx,Math.abs(c[i]));
+  ctx.strokeStyle=C.zero;ctx.lineWidth=1.3;ctx.globalAlpha=.55+.45*flash;ctx.beginPath();
+  for(let i=0;i<c.length;i++){const px=pl+(G.x[i]-G.a)/(G.b-G.a)*W,py=mid-c[i]/mx*(h/2-8);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.globalAlpha=1;
+  label(ctx,'±'+(mx<0.01?mx.toExponential(1):mx.toFixed(2)),pl-6,8,'right','top',C.muted,11);}
+
+/* ================= Why ½ ================= */
+const eCv=$('ec'),rCv=$('rc'),G1=14.134725;
+function sup(k){const m='⁰¹²³⁴⁵⁶⁷⁸⁹';return String(k).split('').map(d=>m[+d]).join('');}
+function fmt(v){if(v<1000)return v.toFixed(0);const e=Math.floor(Math.log10(v)),m=v/Math.pow(10,e);return m.toFixed(1)+'×10'+sup(e);}
+function drawE(){const {ctx,w,h}=setup(eCv);const pl=44,pr=12,pt=12,pb=28,W=w-pl-pr,H=h-pt-pb;
+  const lx0=Math.log10(2),lx1=12,ly0=-1,ly1=12,X_=lx=>pl+(lx-lx0)/(lx1-lx0)*W,Y_=ly=>pt+(ly1-ly)/(ly1-ly0)*H;
+  ctx.strokeStyle=C.rule;ctx.lineWidth=1;
+  for(let k=0;k<=12;k+=2){const x=X_(k);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,pt+H);ctx.stroke();ctx.globalAlpha=1;if(k>0)label(ctx,'10'+sup(k),x,h-8,'center');}
+  for(let k=0;k<=12;k+=3){const y=Y_(k);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+W,y);ctx.stroke();ctx.globalAlpha=1;label(ctx,'10'+sup(k),pl-6,y,'right','middle');}
+  const mod=Math.hypot(.5,G1);
+  function curve(f,col,lw,dash){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();for(let i=0;i<=300;i++){const lx=lx0+(lx1-lx0)*i/300,x=Math.pow(10,lx),ly=Math.log10(Math.max(f(x),1e-3));const px=X_(lx),py=Y_(ly);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.setLineDash([]);}
+  ctx.save();ctx.beginPath();ctx.rect(pl,pt,W,H);ctx.clip();
+  curve(x=>x/Math.log(x),C.prime,2);curve(x=>2*Math.sqrt(x)/(mod*Math.log(x)),C.line,2);
+  curve(x=>2*Math.pow(x,beta)/(Math.hypot(beta,G1)*Math.log(x)),C.rogue,2,[6,4]);ctx.restore();
+  const x12=1e12,on=2*Math.sqrt(x12)/(mod*Math.log(x12)),ro=2*Math.pow(x12,beta)/(Math.hypot(beta,G1)*Math.log(x12));
+  label(ctx,'At x = 10¹²: on-line wave ≈ '+fmt(on)+', rogue ≈ '+fmt(ro)+', primes ≈ '+fmt(x12/Math.log(x12)),pl+6,pt+14,'left','alphabetic',C.ink,12);}
+function drawR(){const {ctx,w,h}=setup(rCv);const pl=44,pr=12,pt=12,pb=28,W=w-pl-pr,H=h-pt-pb;
+  const lx0=Math.log(2),lx1=Math.log(1e6),N=900,on=[],ro=[];let mx=1e-9;
+  for(let i=0;i<=N;i++){const L=lx0+(lx1-lx0)*i/N,a=pairLi(L,.5,G1),b=pairLi(L,beta,G1);on.push(a);ro.push(b);mx=Math.max(mx,Math.abs(a),Math.abs(b));}
+  const X_=i=>pl+i/N*W,Y_=v=>pt+H/2-v/mx*(H/2-4);
+  ctx.strokeStyle=C.rule;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pl,Y_(0));ctx.lineTo(pl+W,Y_(0));ctx.stroke();
+  for(let k=1;k<=6;k++){const i=(Math.log(Math.pow(10,k))-lx0)/(lx1-lx0)*N,x=X_(i);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,pt+H);ctx.stroke();ctx.globalAlpha=1;label(ctx,'10'+sup(k),x,h-8,'center');}
+  label(ctx,'±'+fmt(mx),pl-6,pt+2,'right','top',C.muted,11);
+  ctx.save();ctx.beginPath();ctx.rect(pl,pt,W,H);ctx.clip();
+  ctx.strokeStyle=C.rogue;ctx.lineWidth=1.3;ctx.globalAlpha=.85;ctx.beginPath();ro.forEach((v,i)=>i?ctx.lineTo(X_(i),Y_(v)):ctx.moveTo(X_(i),Y_(v)));ctx.stroke();
+  ctx.strokeStyle=C.line;ctx.lineWidth=1.8;ctx.globalAlpha=1;ctx.beginPath();on.forEach((v,i)=>i?ctx.lineTo(X_(i),Y_(v)):ctx.moveTo(X_(i),Y_(v)));ctx.stroke();
+  ctx.restore();label(ctx,'x (log scale)',pl+W,pt+H-6,'right','alphabetic',C.muted,11);}
+
+/* ================= UI ================= */
+let running=!reduce,speed=12,needP=true;
+const playB=$('play'),nuse=$('nuse');
+function speedFrom(v){return 3*Math.pow(10,v/26);}
+function showSpeed(){$('sval').textContent='+'+num(speed<10?Math.round(speed*10)/10:Math.round(speed))+' per s';}
+function syncUI(){const done=S.g>=TMAX;playB.textContent=running?'Pause':(done?'Done':'Play');playB.disabled=done&&!running;
+  $('nfound').textContent=num(zeros.length);$('nused').textContent=num(disp?disp.applied:0);$('tnow').textContent=num(Math.round(tDisp*10)/10);
+  nuse.max=zeros.length;if(followMax)nuse.value=zeros.length;
+  const ck=$('check');
+  if(S.checkK!=null){ck.innerHTML='Count check at Gram point '+num(Math.round(S.checkT*10)/10)+': expected '+num(S.checkK+1)+', found '+num(zeros.length)+' <span class="'+(S.checkOK?'ok':'bad')+'">'+(S.checkOK?'✓ all on the line':'✗')+'</span>';}
+  else ck.textContent='Count check: waiting for the first Gram point';
+  $('pairs').textContent='Close pairs recovered: '+S.repaired+(S.missing?(', unresolved: '+S.missing):'');
+  const st=$('status');
+  if(disp!==work){const t=targetN();st.textContent='Rebuilding with '+num(t)+' zeros… '+Math.round(100*work.applied/Math.max(1,t))+'%';}
+  else if(work.applied<targetN())st.textContent='Adding zeros… '+num(targetN()-work.applied)+' queued';
+  else st.textContent='';
+  if(lastNew>=0)wcap.textContent='Wave added by zero #'+num(lastNew+1)+' at t ≈ '+zeros[lastNew].toFixed(3)+'. Higher zeros wiggle faster and fill in finer detail near each prime.';}
+playB.onclick=()=>{if(S.g>=TMAX)return;running=!running;syncUI();};
+$('next').onclick=()=>{running=false;followMax=true;const n0=zeros.length;let guard=0;while(zeros.length===n0&&S.g<TMAX&&guard++<20000)scanStep();tDisp=Math.max(tDisp,S.g);pump(400);syncUI();drawAll();};
+$('reset').onclick=()=>{resetScan();tDisp=10;followMax=true;nUse=0;disp=null;setWindow(winA,winB);running=!reduce;syncUI();drawAll();};
+$('speed').oninput=e=>{speed=speedFrom(+e.target.value);showSpeed();};
+nuse.oninput=e=>{nUse=+e.target.value;followMax=nUse>=zeros.length;syncUI();};
+function setPressed(group,btn){document.querySelectorAll(group+' button').forEach(o=>o.setAttribute('aria-pressed',o===btn?'true':'false'));}
+function setView(v){view=v;setPressed('#view',document.querySelector('#view button[data-v="'+v+'"]'));$('lg-smooth').style.display=v==='count'?'':'none';needP=true;}
+document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{setPressed('#range',b);X=+b.dataset.x;setView(X>=10000?'wobble':'count');setWindow(2,X);drawAll();});
+document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{setView(b.dataset.v);drawAll();});
+$('resetzoom').onclick=()=>{setWindow(2,X);drawAll();};
+$('beta').oninput=e=>{beta=+e.target.value;$('bval').textContent=beta.toFixed(2);drawE();drawR();needP=true;};
+$('rogue').onchange=e=>{rogue=e.target.checked;needP=true;};
+
+function drawAll(){drawStrip();drawZ();drawP();drawW();drawE();drawR();}
+let last=performance.now(),lastUI=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(running&&S.g<TMAX){let target=Math.min(TMAX,tDisp+speed*dt);const t0=performance.now();
+    while(S.g<target&&performance.now()-t0<7)scanStep();
+    tDisp=Math.min(target,S.g+3);if(S.g>=TMAX){running=false;tDisp=TMAX;}}
+  const before=disp?disp.applied:0,dBefore=disp,rb=work.rogueOn,rbb=work.rogueBeta;pump(disp!==work?14:9);
+  if(disp!==dBefore||disp.applied!==before||work.rogueOn!==rb||work.rogueBeta!==rbb)needP=true;
+  if(flash>0)flash=Math.max(0,flash-dt*1.6);
+  if(running||flash>0){drawStrip();drawZ();drawW();}
+  if(needP||running){drawP();needP=false;}
+  if(now-lastUI>120){syncUI();lastUI=now;}
+  requestAnimationFrame(frame);}
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(gridTarget()-gridW)>gridW*0.25)setWindow(winA,winB);drawAll();},80);}).observe(document.querySelector('main'));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawAll);
+
+resetScan();speed=speedFrom(16);showSpeed();setWindow(2,100);syncUI();drawAll();requestAnimationFrame(frame);
+/* ================= Continuation curve: zeta along Re(s) = sigma ================= */
+const CLN=new Float64Array(600);for(let n=1;n<600;n++)CLN[n]=Math.log(n);
+const BF=[1/12,-1/720,1/30240,-1/1209600,1/47900160,-691/1307674368000,1/74724249600,-3617/10670622842880000,43867/5109094217170944000,-174611/802857662698291200000];
+// Euler–Maclaurin: valid on the whole plane except the pole at s = 1
+function zetaC(sr,si){const N=Math.ceil(Math.hypot(sr,si)/TAU*1.6)+8;let re=0,im=0;
+  for(let n=1;n<N;n++){const a=Math.exp(-sr*CLN[n]),g=-si*CLN[n];re+=a*Math.cos(g);im+=a*Math.sin(g);}
+  const lN=Math.log(N),a=Math.exp(-sr*lN),g=-si*lN,pr=a*Math.cos(g),pi=a*Math.sin(g);
+  const qr=N*pr,qi=N*pi,dr=sr-1,dd=dr*dr+si*si;re+=(qr*dr+qi*si)/dd;im+=(qi*dr-qr*si)/dd;re+=pr/2;im+=pi/2;
+  let rr=sr,ri=si,Np=1/N;
+  for(let k=1;k<=BF.length;k++){const c=BF[k-1]*Np;re+=c*(rr*pr-ri*pi);im+=c*(rr*pi+ri*pr);
+    const ar=sr+2*k-1,br=sr+2*k,mr=ar*br-si*si,mi=si*(ar+br),nr=rr*mr-ri*mi;ri=rr*mi+ri*mr;rr=nr;Np/=N*N;}
+  return [re,im];}
+function rawSeries(sr,si,N){let re=0,im=0;for(let n=1;n<=N;n++){const a=Math.exp(-sr*CLN[n]),g=-si*CLN[n];re+=a*Math.cos(g);im+=a*Math.sin(g);}return [re,im];}
+// zeros up to 152, refined with the exact Z(t) = Re(e^{i theta} zeta(1/2+it))
+const CZ=[];(function(){const Zx=t=>{const z=zetaC(0.5,t),th=theta(t);return Math.cos(th)*z[0]-Math.sin(th)*z[1];};
+  let t=10,z=Zx(t);while(t<152){const t2=t+0.04,z2=Zx(t2);if(z*z2<0){let a=t,b=t2,fa=z;for(let i=0;i<44;i++){const m=(a+b)/2,fm=Zx(m);if(fa*fm<=0)b=m;else{a=m;fa=fm;}}CZ.push((a+b)/2);}t=t2;z=z2;}})();
+const spCv=$('sp'),wpCv=$('wp'),creadout=$('creadout'),cregion=$('cregion'),csig=$('csig');
+const cs={sig:0.5,T:40,head:0,playing:!reduce,sweep:false,ph:0,raw:false,visible:true,curve:null,curveKey:'',ghost:null,ghostT:0,rawPts:null,rawKey:'',view:null,flash:0,lastZero:-1};
+const CM=1400;
+function buildCurve(sig,T,M,f){const p=new Float64Array(2*(M+1));for(let i=0;i<=M;i++){let t=T*i/M;if(Math.abs(sig-1)<1e-6&&t<1e-3)t=1e-3;const z=f(sig,t);p[2*i]=z[0];p[2*i+1]=z[1];}return p;}
+function ensureCurves(){const key=cs.sig+'|'+cs.T;
+  if(cs.curveKey!==key){cs.curve=buildCurve(cs.sig,cs.T,CM,zetaC);cs.curveKey=key;}
+  if(cs.ghostT!==cs.T){cs.ghost=buildCurve(0.5,cs.T,CM,zetaC);cs.ghostT=cs.T;}
+  if(cs.raw&&cs.rawKey!==key){cs.rawPts=buildCurve(cs.sig,cs.T,CM,(a,b)=>rawSeries(a,b,500));cs.rawKey=key;}}
+function drawSP(){const {ctx,w,h}=setup(spCv);const pl=40,pr=10,pt=14,pb=30,W=w-pl-pr,H=h-pt-pb,r0=-2.5,r1=2.5,T=cs.T,tB=-T*0.05,tT=T*1.04;
+  const X_=r=>pl+(r-r0)/(r1-r0)*W,Y_=t=>pt+(tT-t)/(tT-tB)*H;
+  ctx.fillStyle=C.strip;ctx.fillRect(X_(0),pt,X_(1)-X_(0),H);
+  ctx.fillStyle=C.recon;ctx.globalAlpha=.07;ctx.fillRect(X_(1),pt,X_(r1)-X_(1),H);ctx.globalAlpha=1;
+  label(ctx,'series',X_(1.75),pt+22,'center','top',C.recon,11);label(ctx,'converges',X_(1.75),pt+36,'center','top',C.recon,11);
+  ctx.strokeStyle=C.rule;ctx.lineWidth=1;const st=niceStep(tT-tB,6);
+  for(let t=0;t<=tT;t+=st){const y=Y_(t);ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+W,y);ctx.stroke();ctx.globalAlpha=1;if(y>pt+30)label(ctx,num(t),pl-6,y,'right','middle');}
+  [-2,-1,0,1,2].forEach(r=>label(ctx,String(r).replace('-','−'),X_(r),h-pb+16,'center'));
+  ctx.strokeStyle=C.muted;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(X_(.5),pt);ctx.lineTo(X_(.5),pt+H);ctx.stroke();ctx.setLineDash([]);
+  dot(ctx,X_(-2),Y_(0),4,null,C.ink);const px=X_(1),py=Y_(0);ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px-4,py-4);ctx.lineTo(px+4,py+4);ctx.moveTo(px+4,py-4);ctx.lineTo(px-4,py+4);ctx.stroke();
+  for(const g of CZ){if(g>T)break;dot(ctx,X_(.5),Y_(g),2.6,C.zero);}
+  ctx.strokeStyle=C.line;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(X_(cs.sig),Y_(0));ctx.lineTo(X_(cs.sig),Y_(T));ctx.stroke();
+  dot(ctx,X_(cs.sig),Y_(cs.head),5,C.zero,C.bg);
+  label(ctx,'σ = '+cs.sig.toFixed(3),pl+4,pt+2,'left','top',C.line,12);}
+function drawWP(){const {ctx,w,h}=setup(wpCv);ensureCurves();const pl=10,pr=10,pt=10,pb=10,W=w-pl-pr,H=h-pt-pb;
+  const P=cs.curve,M=CM;
+  // robust bounds: ignore the 2% of points farthest from the median
+  const rs=[];for(let i=0;i<=M;i+=2)rs.push(Math.hypot(P[2*i]-1,P[2*i+1]));rs.sort((a,b)=>a-b);const R98=rs[Math.floor(rs.length*0.98)];
+  let x0=0,x1=1,y0=0,y1=0;for(let i=0;i<=M;i++){const x=P[2*i],y=P[2*i+1];if(Math.hypot(x-1,y)>R98)continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  const tgt={cx:(x0+x1)/2,cy:(y0+y1)/2,span:Math.max(x1-x0,(y1-y0)*W/H,1.2)*1.12};
+  if(!cs.view)cs.view=tgt;else{const k=0.18;cs.view.cx+=(tgt.cx-cs.view.cx)*k;cs.view.cy+=(tgt.cy-cs.view.cy)*k;cs.view.span+=(tgt.span-cs.view.span)*k;}
+  const v=cs.view,sc=W/v.span,X_=x=>pl+W/2+(x-v.cx)*sc,Y_=y=>pt+H/2-(y-v.cy)*sc;
+  const gs=niceStep(v.span,8);ctx.strokeStyle=C.rule;ctx.lineWidth=1;
+  for(let x=Math.ceil((v.cx-v.span/2)/gs)*gs;x<=v.cx+v.span/2;x+=gs){const p=X_(x);ctx.globalAlpha=.45;ctx.beginPath();ctx.moveTo(p,pt);ctx.lineTo(p,pt+H);ctx.stroke();ctx.globalAlpha=1;if(Math.abs(x)>1e-9)label(ctx,num(x),p+3,Y_(0)+13,'left','alphabetic',C.muted,11);}
+  const hs=H/sc/2;for(let y=Math.ceil((v.cy-hs)/gs)*gs;y<=v.cy+hs;y+=gs){const p=Y_(y);ctx.globalAlpha=.45;ctx.beginPath();ctx.moveTo(pl,p);ctx.lineTo(pl+W,p);ctx.stroke();ctx.globalAlpha=1;if(Math.abs(y)>1e-9)label(ctx,(Math.abs(Math.abs(y)-1)<1e-9?(y<0?'−':''):num(y))+'i',X_(0)+4,p-3,'left','alphabetic',C.muted,11);}
+  ctx.strokeStyle=C.muted;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pl,Y_(0));ctx.lineTo(pl+W,Y_(0));ctx.moveTo(X_(0),pt);ctx.lineTo(X_(0),pt+H);ctx.stroke();
+  label(ctx,'Re ζ',pl+W-4,Y_(0)-6,'right','alphabetic',C.muted,11);label(ctx,'Im ζ',X_(0)+6,pt+12,'left','alphabetic',C.muted,11);
+  ctx.save();ctx.beginPath();ctx.rect(pl,pt,W,H);ctx.clip();
+  const off=Math.abs(cs.sig-0.5)>1e-9;
+  if(off){ctx.strokeStyle=C.muted;ctx.globalAlpha=.35;ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=M;i++){const x=X_(cs.ghost[2*i]),y=Y_(cs.ghost[2*i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();ctx.globalAlpha=1;}
+  if(cs.raw&&cs.rawPts){const R=cs.rawPts;ctx.strokeStyle=C.rogue;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.beginPath();for(let i=0;i<=CM;i++){const x=X_(R[2*i]),y=Y_(R[2*i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();ctx.setLineDash([]);}
+  const hi=Math.round(cs.head/cs.T*M);
+  ctx.strokeStyle=C.line;ctx.globalAlpha=.3;ctx.lineWidth=1.4;ctx.beginPath();for(let i=0;i<=M;i++){const x=X_(P[2*i]),y=Y_(P[2*i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();ctx.globalAlpha=1;
+  ctx.lineWidth=2.2;ctx.beginPath();for(let i=0;i<=hi;i++){const x=X_(P[2*i]),y=Y_(P[2*i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  let minD=Infinity;for(const g of CZ){if(g>cs.T)break;const z=zetaC(cs.sig,g);minD=Math.min(minD,Math.hypot(z[0],z[1]));dot(ctx,X_(z[0]),Y_(z[1]),4.5,null,C.zero);}
+  dot(ctx,X_(0),Y_(0),3,C.ink);
+  if(cs.flash>0){ctx.globalAlpha=cs.flash;dot(ctx,X_(0),Y_(0),6+16*(1-cs.flash),null,C.zero);ctx.globalAlpha=1;}
+  const z=zetaC(cs.sig,Math.max(cs.head,Math.abs(cs.sig-1)<1e-6?1e-3:0));dot(ctx,X_(z[0]),Y_(z[1]),5.5,C.zero,C.bg);
+  ctx.restore();
+  const m=Math.hypot(z[0],z[1]);
+  creadout.innerHTML='<span>s = <b>'+cs.sig.toFixed(3)+' + '+cs.head.toFixed(2)+'i</b></span><span>ζ(s) = <b>'+z[0].toFixed(4).replace('-','−')+(z[1]<0?' − ':' + ')+Math.abs(z[1]).toFixed(4)+'i</b></span><span>|ζ(s)| = <b>'+m.toFixed(4)+'</b></span><span>closest a zero-height point gets to 0: <b>'+(isFinite(minD)?minD.toFixed(4):'—')+'</b></span>';
+  cregion.textContent=cs.sig>1?'Re(s) > 1: the original series Σ 1/nˢ converges here, so these values need no continuation.':
+    cs.sig>0?'0 < Re(s) ≤ 1: the original series diverges here. Every value on this line exists only through analytic continuation (here computed by Euler–Maclaurin; the η series gives the same numbers).':
+    'Re(s) ≤ 0: far outside the series’ reach. The functional equation reflects these values from the line Re(s) = 1 − σ.';}
+function drawCont(){drawSP();drawWP();}
+function setSig(v,fromSlider){cs.sig=Math.round(Math.max(-1,Math.min(2,v))*1000)/1000;if(!fromSlider)csig.value=cs.sig;$('csv').textContent=cs.sig.toFixed(3);}
+csig.oninput=e=>{cs.sweep=false;$('csweep').setAttribute('aria-pressed','false');setSig(+e.target.value,true);drawCont();};
+$('chalf').onclick=()=>{cs.sweep=false;$('csweep').setAttribute('aria-pressed','false');setSig(0.5);drawCont();};
+$('csweep').onclick=e=>{cs.sweep=!cs.sweep;e.currentTarget.setAttribute('aria-pressed',String(cs.sweep));if(cs.sweep)cs.ph=Math.asin(Math.max(-1,Math.min(1,(cs.sig-0.5)/0.45)));};
+$('cplay').onclick=e=>{cs.playing=!cs.playing;e.currentTarget.textContent=cs.playing?'Pause':'Play';};
+$('craw').onchange=e=>{cs.raw=e.target.checked;drawCont();};
+document.querySelectorAll('#crange button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#crange button').forEach(o=>o.setAttribute('aria-pressed',o===b?'true':'false'));cs.T=+b.dataset.t;cs.head=Math.min(cs.head,cs.T);cs.view=null;cs.lastZero=-1;drawCont();});
+let cDrag=false;
+function sigFromEvent(e){const r=spCv.getBoundingClientRect(),pl=40,W=r.width-50;return -2.5+(e.clientX-r.left-pl)/W*5;}
+spCv.addEventListener('pointerdown',e=>{cDrag=true;cs.sweep=false;$('csweep').setAttribute('aria-pressed','false');try{spCv.setPointerCapture(e.pointerId);}catch(_){}setSig(sigFromEvent(e));drawCont();});
+spCv.addEventListener('pointermove',e=>{if(!cDrag)return;setSig(sigFromEvent(e));drawCont();});
+spCv.addEventListener('pointerup',()=>{cDrag=false;});spCv.addEventListener('pointercancel',()=>{cDrag=false;});
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{cs.visible=es[0].isIntersecting;},{rootMargin:'100px'}).observe($('h-cont').parentElement);
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(drawCont,0));
+new MutationObserver(()=>setTimeout(drawCont,0)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+new ResizeObserver(()=>drawCont()).observe($('h-cont').parentElement);
+if(reduce)$('cplay').textContent='Play';
+let cLast=performance.now();
+function cFrame(now){const dt=Math.min(.05,(now-cLast)/1000);cLast=now;
+  if(cs.visible){let changed=false;
+    if(cs.sweep){cs.ph+=dt*0.55;setSig(0.5+0.45*Math.sin(cs.ph));changed=true;}
+    if(cs.playing){const prev=cs.head;cs.head+=dt*cs.T/14;if(cs.head>cs.T)cs.head=0;
+      if(Math.abs(cs.sig-0.5)<1e-9)for(const g of CZ){if(g>prev&&g<=cs.head){cs.flash=1;break;}}changed=true;}
+    if(cs.flash>0){cs.flash=Math.max(0,cs.flash-dt*1.8);changed=true;}
+    if(changed)drawCont();}
+  requestAnimationFrame(cFrame);}
+drawCont();requestAnimationFrame(cFrame);
+
+setTimeout(()=>{if(!(window.MathJax&&window.MathJax.typesetPromise)){document.querySelectorAll('.eq[data-plain]').forEach(e=>{e.textContent=e.dataset.plain;e.style.fontStyle='italic';});}},6000);
+})();
+</script>
+</body>
+</html>
