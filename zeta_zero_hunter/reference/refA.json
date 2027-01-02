@@ -1,0 +1,17 @@
+{
+ "params": {
+  "count": 200,
+  "start_index": 1,
+  "chunk": 500,
+  "text": true
+ },
+ "next_chunk": 1,
+ "written": 200,
+ "bin_bytes": 1600,
+ "text_bytes": 3463,
+ "first_index": 1,
+ "last_t": 396.3818542225922,
+ "failures": [],
+ "count_checks_failed": 0,
+ "seconds": 0.18930482864379883
+}

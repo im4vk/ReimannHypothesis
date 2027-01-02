@@ -1,0 +1,17 @@
+### python3 zeta_sum_at_zero.py 0.5+21.022039638771i
+s = 0.500000 + 21.022039638771 i
+zeta(s), reference value:        -1.389e-13-6.172e-13i    |zeta(s)| = 6.327e-13
+eta(s) = (1 - 2^(1-s)) zeta(s): +5.704e-13-1.163e-12i    |eta(s)|  = 1.295e-12
+
+           N    |raw sum|   |corrected|    |eta sum|    |eta avg|
+           1    1.000e+00     1.788e+00    1.000e+00    5.000e-01
+          10    1.831e-01     4.574e-03    2.714e-01    2.546e-01
+         100    4.776e-01     1.304e-06    5.015e-02    5.276e-03
+       1,000    1.504e+00     4.126e-10    1.581e-02    1.662e-04
+      10,000    4.756e+00     6.731e-13    5.000e-03    5.257e-06
+     100,000    1.504e+01     6.195e-13    1.581e-03    1.662e-07
+   1,000,000    4.756e+01     3.557e-13    5.000e-04    5.257e-09
+
+The raw sum grows like N^(1-sigma)/|1-s|: the series itself does not converge for Re(s) <= 1.
+The plain eta sum converges slowly (error about N^(-sigma)/2); averaging two neighbours fixes that.
+The corrected and eta sums shrink toward |zeta(s)| = 6.3e-13 (a zero: the floor is set by the digits of t you entered).
